@@ -18,7 +18,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart, useUnreadNotifications } from '../../hooks/useCatalog'
-import { cn, initials } from '../../lib/utils'
+import { cn } from '../../lib/utils'
+import { UserAvatar } from '../ui/Avatar'
 
 const navItems = [
   { to: '/', label: 'Etalase', icon: Store, end: true },
@@ -152,13 +153,13 @@ export function Header() {
                   to="/akun"
                   className="flex items-center gap-2 rounded-xl border-[1.5px] border-ink bg-cream py-1.5 pr-3 pl-1.5 transition hover:bg-butter-soft"
                 >
-                  {user.avatar_url ? (
-                    <img src={user.avatar_url} alt="" className="size-7 rounded-lg border-[1.5px] border-ink object-cover" />
-                  ) : (
-                    <span className="flex size-7 items-center justify-center rounded-lg border-[1.5px] border-ink bg-cobalt-soft font-mono text-[11px] font-bold">
-                      {initials(user.name || user.username)}
-                    </span>
-                  )}
+                  <UserAvatar
+                    name={user.name}
+                    username={user.username}
+                    url={user.avatar_url}
+                    className="size-7 rounded-lg"
+                    fallbackClassName="bg-cobalt-soft text-[11px]"
+                  />
                   <span className="max-w-24 truncate text-[13px] font-semibold">{user.name || user.username}</span>
                 </Link>
                 <button
@@ -232,9 +233,13 @@ export function Header() {
 
             {isAuthenticated && user ? (
               <div className="mb-5 flex items-center gap-3 rounded-2xl border-[1.5px] border-ink bg-cream p-3 shadow-hard-sm">
-                <span className="flex size-11 items-center justify-center rounded-xl border-[1.5px] border-ink bg-cobalt-soft font-mono text-sm font-bold">
-                  {initials(user.name || user.username)}
-                </span>
+                <UserAvatar
+                  name={user.name}
+                  username={user.username}
+                  url={user.avatar_url}
+                  className="size-11 shrink-0 rounded-xl"
+                  fallbackClassName="bg-cobalt-soft text-sm"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{user.name || user.username}</p>
                   <p className="truncate text-xs text-ink-soft">@{user.username}</p>

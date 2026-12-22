@@ -23,7 +23,7 @@ import { Button, ButtonLink } from '../components/ui/Button'
 import { Badge, EmptyState, ErrorState, Spinner } from '../components/ui/States'
 import { Field, Input, Select, Textarea } from '../components/ui/Field'
 import { Modal } from '../components/ui/Modal'
-import { cn, formatDateTime, formatRupiah, orderStatusMeta, slugify, toDateTimeLocal } from '../lib/utils'
+import { cn, formatDateTime, formatRupiah, orderStatusMeta, resolveImageUrl, slugify, toDateTimeLocal } from '../lib/utils'
 import type {
   Category,
   CursorPage,
@@ -482,7 +482,14 @@ function ProductsTab({ categories }: { categories: Category[] }) {
                 <div className="flex flex-wrap items-start gap-3 p-4">
                   <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-ink bg-butter-soft">
                     {product.images?.[0] ? (
-                      <img src={product.images[0]} alt="" className="size-full object-cover" />
+                      <img
+                        src={resolveImageUrl(product.images[0])}
+                        alt=""
+                        className="size-full object-cover"
+                        onError={(event) => {
+                          ;(event.currentTarget as HTMLImageElement).style.display = 'none'
+                        }}
+                      />
                     ) : (
                       <Boxes className="size-6 text-ink/40" aria-hidden />
                     )}

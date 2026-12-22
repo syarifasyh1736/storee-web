@@ -19,7 +19,8 @@ import { useToast } from '../context/ToastContext'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/States'
 import { Field, Input, Textarea } from '../components/ui/Field'
-import { formatDate, initials, maskEmail } from '../lib/utils'
+import { formatDate, maskEmail } from '../lib/utils'
+import { UserAvatar } from '../components/ui/Avatar'
 import type { User } from '../types'
 
 const links = [
@@ -120,13 +121,13 @@ function AccountContent({ user }: { user: User }) {
         <aside className="space-y-4">
           <div className="rounded-3xl border-[1.5px] border-ink bg-cream p-5 shadow-hard-sm">
             <div className="flex items-center gap-3.5">
-              {user.avatar_url ? (
-                <img src={user.avatar_url} alt="" className="size-16 rounded-2xl border-[1.5px] border-ink object-cover" />
-              ) : (
-                <span className="flex size-16 items-center justify-center rounded-2xl border-[1.5px] border-ink bg-lime font-display text-2xl font-extrabold shadow-hard-sm">
-                  {initials(user.name || user.username)}
-                </span>
-              )}
+              <UserAvatar
+                name={user.name}
+                username={user.username}
+                url={user.avatar_url}
+                className="size-16 shrink-0 rounded-2xl"
+                fallbackClassName="bg-lime font-display text-2xl font-extrabold shadow-hard-sm"
+              />
               <div className="min-w-0">
                 <p className="truncate font-display text-xl font-extrabold tracking-tight">{user.name || user.username}</p>
                 <p className="truncate text-sm text-ink-soft">@{user.username}</p>

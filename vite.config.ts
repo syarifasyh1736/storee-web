@@ -14,6 +14,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: proxyTarget, changeOrigin: true },
       '/image': { target: proxyTarget, changeOrigin: true },
+      '/swagger': { target: proxyTarget, changeOrigin: true },
     },
   },
 })

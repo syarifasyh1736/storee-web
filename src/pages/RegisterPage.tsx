@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, Eye, EyeOff, MailCheck, UserPlus } from 'lucide-react'
 import { api, errorMessage } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -20,6 +20,8 @@ const initial: FormState = { name: '', username: '', email: '', password: '', co
 
 export function RegisterPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const redirectTo = (location.state as { from?: string } | null)?.from || '/'
   const { login } = useAuth()
   const { toast } = useToast()
   const [form, setForm] = useState<FormState>(initial)
@@ -64,7 +66,7 @@ export function RegisterPage() {
       try {
         await login(form.username.trim(), form.password)
         toast({ title: 'Akun dibuat & kamu sudah masuk', description: 'Cek email untuk verifikasi bila perlu.', tone: 'success' })
-        navigate('/', { replace: true })
+        navigate(redirectTo, { replace: true })
       } catch {
         setRegistered(true)
       }
@@ -89,6 +91,7 @@ export function RegisterPage() {
           </p>
           <Link
             to="/masuk"
+            state={location.state}
             className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl border-[1.5px] border-ink bg-cobalt px-5 text-sm font-semibold text-cream shadow-hard-sm"
           >
             Ke halaman masuk <ArrowRight className="size-4" aria-hidden />
@@ -205,7 +208,7 @@ export function RegisterPage() {
 
           <p className="mt-6 text-center text-sm text-ink-soft">
             Sudah punya akun?{' '}
-            <Link to="/masuk" className="inline-flex items-center gap-1 font-semibold text-cobalt underline decoration-2 underline-offset-4 hover:text-cobalt-dark">
+            <Link to="/masuk" state={location.state} className="inline-flex items-center gap-1 font-semibold text-cobalt underline decoration-2 underline-offset-4 hover:text-cobalt-dark">
               Masuk di sini <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </p>

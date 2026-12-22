@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, getToken, setToken } from '../lib/api'
 import type { LoginResult, User } from '../types'
@@ -17,7 +17,8 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
-  const token = getToken()
+  // Token disimpan di state + localStorage; tanpa state, komponen tidak re-render setelah login/logout.
+  const [token, setTokenState] = useState(() => getToken())
 
   const meQuery = useQuery({
     queryKey: ['me', token],
@@ -28,10 +29,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   })
 
   const refreshUser = useCallback(async () => {
-    if (!getToken()) return null
+    const current = getToken()
+    if (!current) return null
     try {
       const user = await queryClient.fetchQuery({
-        queryKey: ['me', getToken()],
+        queryKey: ['me', current],
         queryFn: ({ signal }) => api.get<User>('/users/_current', signal),
         staleTime: 0,
       })
@@ -49,6 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         queryKey: ['me', result.token],
         queryFn: ({ signal }) => api.get<User>('/users/_current', signal),
       })
+      setTokenState(result.token)
+      // Data yang sempat ter-cache sebagai tamu (mis. detail produk tanpa opsi varian) harus diambil ulang dengan token.
+      void queryClient.invalidateQueries()
       return user
     },
     [queryClient],
@@ -56,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     setToken('')
+    setTokenState('')
     queryClient.clear()
   }, [queryClient])
 

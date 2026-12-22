@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Minus, Plus, ShoppingBag, Zap } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage } from '../../lib/api'
-import { formatRupiah, variantPrice } from '../../lib/utils'
+import { formatRupiah, resolveImageUrl, variantPrice } from '../../lib/utils'
 import type { Product, ProductVariant } from '../../types'
 import { Button } from '../ui/Button'
 import { Badge } from '../ui/States'
@@ -22,6 +22,7 @@ export function VariantPicker({ product }: { product: Product }) {
   const selected: ProductVariant | undefined = variants.find((v) => v.id === selectedId) ?? variants[0]
   const price = selected ? variantPrice(selected) : null
   const maxStock = selected ? selected.stock : 0
+  const productImage = resolveImageUrl(product.images?.[0])
 
   const addMutation = useMutation({
     mutationFn: (payload: { variant_id: number; quantity: number }) => api.post('/cart/items', payload),
@@ -77,34 +78,45 @@ export function VariantPicker({ product }: { product: Product }) {
                   setSelectedId(variant.id)
                   setQuantity(1)
                 }}
-                className={`rounded-xl border-[1.5px] p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                className={`flex items-center gap-3 rounded-xl border-[1.5px] p-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-45 ${
                   active ? 'border-ink bg-butter-soft shadow-hard-sm' : 'border-ink/20 bg-cream hover:border-ink'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-medium text-ink-soft">{variant.sku}</span>
-                  {vp.isFlash ? (
-                    <Badge tone="tangerine">
-                      <Zap className="size-3" aria-hidden /> Flash
-                    </Badge>
-                  ) : soldOut ? (
-                    <Badge tone="danger">Habis</Badge>
-                  ) : null}
-                </div>
-                {variant.options && variant.options.length > 0 ? (
-                  <p className="mt-1 text-sm font-semibold">
-                    {variant.options.map((o) => `${o.name}: ${o.value}`).join(' · ')}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-sm font-semibold">Varian standar</p>
-                )}
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-display font-bold">{formatRupiah(vp.current)}</span>
-                  {vp.original ? (
-                    <span className="font-mono text-[11px] text-ink-soft line-through">{formatRupiah(vp.original)}</span>
-                  ) : null}
-                </div>
-                <p className="mt-1 text-[11px] text-ink-soft">Stok {variant.stock}</p>
+                <span className="size-14 shrink-0 overflow-hidden rounded-lg border-[1.5px] border-ink/20 bg-paper">
+                  {productImage ? (
+                    <img src={productImage} alt="" className="size-full object-cover" />
+                  ) : (
+                    <span className="flex size-full items-center justify-center font-display text-lg font-extrabold text-ink/30">
+                      {product.name.slice(0, 1)}
+                    </span>
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate font-mono text-[11px] font-medium text-ink-soft">{variant.sku}</span>
+                    {vp.isFlash ? (
+                      <Badge tone="tangerine">
+                        <Zap className="size-3" aria-hidden /> Flash
+                      </Badge>
+                    ) : soldOut ? (
+                      <Badge tone="danger">Habis</Badge>
+                    ) : null}
+                  </span>
+                  {variant.options && variant.options.length > 0 ? (
+                    <span className="mt-0.5 block text-sm leading-snug font-semibold">
+                      {variant.options.map((o) => `${o.name}: ${o.value}`).join(' · ')}
+                    </span>
+                  ) : (
+                    <span className="mt-0.5 block text-sm font-semibold">Varian standar</span>
+                  )}
+                  <span className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="font-display font-bold">{formatRupiah(vp.current)}</span>
+                    {vp.original ? (
+                      <span className="font-mono text-[11px] text-ink-soft line-through">{formatRupiah(vp.original)}</span>
+                    ) : null}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[11px] text-ink-soft">Stok {variant.stock}</span>
+                </span>
               </button>
             )
           })}

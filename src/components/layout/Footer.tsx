@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Code2, ShoppingBag } from 'lucide-react'
 
-const swaggerUrl = import.meta.env.VITE_SWAGGER_URL || 'http://localhost:23001/swagger/index.html'
+// Default relatif: /swagger diproxy Vite ke backend, jadi ikut jalan di localhost maupun link tunnel.
+const swaggerUrl = import.meta.env.VITE_SWAGGER_URL || '/swagger/index.html'
 
 export function Footer() {
   return (

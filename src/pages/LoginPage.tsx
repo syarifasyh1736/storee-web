@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, Eye, EyeOff, KeyRound, LogIn, ShieldCheck, Sparkles, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -11,6 +11,9 @@ export function LoginPage() {
   const { login } = useAuth()
   const { toast } = useToast()
   const navigate = useNavigate()
+  const location = useLocation()
+  // Halaman yang dilindungi (mis. tombol "Beli sekarang" di detail produk) mengirim tujuan lewat state.from.
+  const redirectTo = (location.state as { from?: string } | null)?.from || '/'
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -31,7 +34,7 @@ export function LoginPage() {
     try {
       const user = await login(username.trim(), password)
       toast({ title: `Selamat datang, ${user.name || user.username}!`, tone: 'success' })
-      navigate('/', { replace: true })
+      navigate(redirectTo, { replace: true })
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -143,7 +146,7 @@ export function LoginPage() {
 
           <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-sm text-ink-soft">
             Belum punya akun?{' '}
-            <Link to="/daftar" className="inline-flex items-center gap-1 font-semibold text-cobalt underline decoration-2 underline-offset-4 hover:text-cobalt-dark">
+            <Link to="/daftar" state={location.state} className="inline-flex items-center gap-1 font-semibold text-cobalt underline decoration-2 underline-offset-4 hover:text-cobalt-dark">
               Daftar gratis <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </p>
