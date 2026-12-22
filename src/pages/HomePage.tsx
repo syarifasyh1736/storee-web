@@ -97,7 +97,8 @@ function Hero({ isAuthenticated, onBrowse }: { isAuthenticated: boolean; onBrows
         </div>
 
         <div className="relative mx-auto hidden w-full max-w-sm lg:block" aria-hidden>
-          <div className="rotate-2 rounded-3xl border-[1.5px] border-ink bg-cream p-5 shadow-hard-lg">
+          {/* Padding atas/bawah ekstra memberi ruang untuk stiker yang menempel di tepi kartu. */}
+          <div className="rotate-2 rounded-3xl border-[1.5px] border-ink bg-cream px-5 pt-11 pb-12 shadow-hard-lg">
             <div className="flex items-center justify-between">
               <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">keranjang kamu</span>
               <Badge tone="warning">3 item</Badge>
@@ -124,11 +125,11 @@ function Hero({ isAuthenticated, onBrowse }: { isAuthenticated: boolean; onBrows
             </div>
           </div>
 
-          <div className="-absolute top-6 -left-8 -rotate-6 animate-float rounded-2xl border-[1.5px] border-ink bg-butter px-4 py-3 shadow-hard">
+          <div className="absolute -top-8 left-2 z-10 -rotate-6 animate-float rounded-2xl border-[1.5px] border-ink bg-butter px-4 py-3 shadow-hard">
             <p className="font-mono text-[10px] uppercase tracking-[0.16em]">voucher</p>
             <p className="font-display text-lg font-extrabold">HEMAT20RB</p>
           </div>
-          <div className="absolute -right-6 -bottom-6 rotate-6 animate-float rounded-2xl border-[1.5px] border-ink bg-tangerine px-4 py-3 text-cream shadow-hard [animation-delay:1.5s]">
+          <div className="absolute -right-3 -bottom-7 z-10 rotate-6 animate-float rounded-2xl border-[1.5px] border-ink bg-tangerine px-4 py-3 text-cream shadow-hard [animation-delay:1.5s]">
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-cream/80">flash sale</p>
             <p className="font-display text-lg font-extrabold">s.d. 40%</p>
           </div>

@@ -21,4 +21,9 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // Router + lazy page imports bukan module komponen, jadi aturan fast-refresh tidak relevan.
+    files: ['src/App.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

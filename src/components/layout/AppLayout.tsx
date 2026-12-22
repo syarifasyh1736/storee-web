@@ -7,7 +7,7 @@ export function AppLayout() {
     <div className="flex min-h-dvh flex-col">
       <a
         href="#konten"
-        className="sr-only z-[100] rounded-xl border-[1.5px] border-ink bg-lime px-4 py-2 font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-xl focus:border-[1.5px] focus:border-ink focus:bg-lime focus:px-4 focus:py-2 focus:font-semibold"
       >
         Lewati ke konten
       </a>

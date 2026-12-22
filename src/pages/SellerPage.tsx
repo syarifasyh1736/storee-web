@@ -480,7 +480,7 @@ function ProductsTab({ categories }: { categories: Category[] }) {
             return (
               <article key={product.id} className="rounded-2xl border-[1.5px] border-ink bg-cream shadow-hard-sm">
                 <div className="flex flex-wrap items-start gap-3 p-4">
-                  <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-ink bg-butter-soft">
+                  <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-ink bg-butter-soft">
                     {product.images?.[0] ? (
                       <img src={product.images[0]} alt="" className="size-full object-cover" />
                     ) : (
@@ -488,20 +488,22 @@ function ProductsTab({ categories }: { categories: Category[] }) {
                     )}
                   </span>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-display text-lg leading-tight font-bold tracking-tight">{product.name}</p>
-                      {product.status === 'active' ? <Badge tone="success">Aktif</Badge> : <Badge tone="warning">Draft</Badge>}
+                  <div className="flex min-w-0 flex-1 basis-[calc(100%-5.5rem)] flex-col gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-display text-lg leading-tight font-bold tracking-tight break-words">{product.name}</p>
+                        {product.status === 'active' ? <Badge tone="success">Aktif</Badge> : <Badge tone="warning">Draft</Badge>}
+                      </div>
+                      <p className="mt-1 font-mono text-[11px] leading-relaxed break-all text-ink-soft">
+                        #{product.id} · {categoryName.get(product.category_id) ?? `kategori #${product.category_id}`} · slug {product.slug}
+                      </p>
+                      <p className="mt-1 text-sm text-ink-soft">
+                        {product.price != null ? `Mulai ${formatRupiah(product.price)}` : 'Belum ada varian'} · {variants.length} varian · stok {totalStock}
+                      </p>
                     </div>
-                    <p className="mt-0.5 font-mono text-[11px] text-ink-soft">
-                      #{product.id} · {categoryName.get(product.category_id) ?? `kategori #${product.category_id}`} · slug {product.slug}
-                    </p>
-                    <p className="mt-1 text-sm text-ink-soft">
-                      {product.price != null ? `Mulai ${formatRupiah(product.price)}` : 'Belum ada varian'} · {variants.length} varian · stok {totalStock}
-                    </p>
-                  </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                    {/* Tombol aksi turun ke baris sendiri di layar sempit supaya judul produk tidak tergencet. */}
+                    <div className="flex flex-wrap gap-1.5">
                     <Link
                       to={`/produk/${product.id}`}
                       className="flex size-9 items-center justify-center rounded-xl border-[1.5px] border-ink/15 bg-paper transition hover:border-ink"
@@ -548,6 +550,7 @@ function ProductsTab({ categories }: { categories: Category[] }) {
                     >
                       <Trash2 className="size-4" aria-hidden />
                     </button>
+                    </div>
                   </div>
                 </div>
 

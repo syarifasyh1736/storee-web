@@ -53,6 +53,11 @@ export function ProductTile({ product, index = 0, compact = false }: { product: 
           ) : null}
           {product.status === 'draft' ? <Badge tone="warning">Draft</Badge> : null}
         </div>
+
+        {/* Panah di pojok foto supaya tidak menimpa badge rating di bawah saat hover. */}
+        <span className="pointer-events-none absolute right-2.5 bottom-2.5 flex size-8 translate-y-2 items-center justify-center rounded-full border-[1.5px] border-ink bg-lime opacity-0 shadow-hard-sm transition group-hover:translate-y-0 group-hover:opacity-100">
+          <ArrowRight className="size-4" aria-hidden />
+        </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-1.5 p-3.5">
@@ -78,10 +83,6 @@ export function ProductTile({ product, index = 0, compact = false }: { product: 
           </span>
         </div>
       </div>
-
-      <span className="pointer-events-none absolute right-3 bottom-3 flex size-8 translate-y-2 items-center justify-center rounded-full border-[1.5px] border-ink bg-lime opacity-0 shadow-hard-sm transition group-hover:translate-y-0 group-hover:opacity-100">
-        <ArrowRight className="size-4" aria-hidden />
-      </span>
     </Link>
   )
 }
