@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext'
 import { useCart } from '../hooks/useCatalog'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Badge, EmptyState, ErrorState, Spinner } from '../components/ui/States'
+import { ShoppingSteps } from '../components/ui/Steps'
 import { Input } from '../components/ui/Field'
 import { cn, formatRupiah, resolveImageUrl } from '../lib/utils'
 import type { CartItem, CartPreview } from '../types'
@@ -93,10 +94,13 @@ export function CartPage() {
   const voucherActive = items.length > 0 ? appliedVoucher : ''
 
   return (
-    <div className="container-page py-8 lg:py-10">
-      <div className="mb-8">
-        <p className="eyebrow">Keranjang belanja</p>
+    <div className="container-page space-y-6 py-8 lg:py-10">
+      <ShoppingSteps current={2} />
+
+      <div className="mb-2">
+        <p className="eyebrow">Langkah 2 · Keranjang</p>
         <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Keranjang kamu</h1>
+        <p className="mt-1 text-sm text-ink-soft">Cek item, atur jumlah, lalu pakai voucher kalau punya sebelum lanjut ke checkout.</p>
       </div>
 
       {cartQuery.isLoading ? (
@@ -215,9 +219,9 @@ export function CartPage() {
           <aside className="h-fit space-y-4 rounded-3xl border-[1.5px] border-ink bg-cream p-5 shadow-hard sm:p-6 lg:sticky lg:top-24">
             <h2 className="font-display text-xl font-extrabold tracking-tight">Ringkasan pesanan</h2>
 
-            <div className="space-y-2">
+            <div className="space-y-2 rounded-2xl border-[1.5px] border-dashed border-ink/25 bg-paper p-3.5">
               <label htmlFor="voucher" className="flex items-center gap-1.5 text-[13px] font-semibold">
-                <TicketPercent className="size-4" aria-hidden /> Kode voucher
+                <TicketPercent className="size-4" aria-hidden /> Kode voucher <span className="font-normal text-ink-soft">(opsional)</span>
               </label>
               <div className="flex gap-2">
                 <Input
@@ -278,12 +282,12 @@ export function CartPage() {
                 navigate(`/checkout${voucherActive ? `?voucher=${encodeURIComponent(voucherActive)}` : ''}`)
               }
             >
-              Lanjut ke checkout <ArrowRight className="size-4" aria-hidden />
+              Lanjut ke Checkout · langkah 3 <ArrowRight className="size-4" aria-hidden />
             </Button>
 
             <p className="flex items-start gap-1.5 text-[11px] leading-snug text-ink-soft">
               <Truck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              Pilih alamat pengiriman di langkah berikutnya. Batas pembayaran mengikuti pengaturan toko.
+              Di langkah berikutnya kamu pilih alamat pengiriman, lalu buat pesanan dan bayar.
             </p>
           </aside>
         </div>

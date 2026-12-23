@@ -26,12 +26,12 @@ import { cn, formatCompactRupiah, formatDateTime, formatRupiah } from '../lib/ut
 import type { Category, CursorPage, FlashSale, Voucher } from '../types'
 
 const tickerItems = [
-  'Gratis ongkir min. Rp150rb',
-  'Voucher baru tiap Jumat',
-  'Flash sale tiap jam 12 siang',
-  'Pembayaran simulasi mock_card',
-  'Lacak paket real-time',
-  'Kurir instan area kota',
+  'Pilih produk & varian',
+  'Masuk keranjang',
+  'Pakai voucher (opsional)',
+  'Checkout & pilih alamat',
+  'Bayar simulasi mock_card',
+  'Lacak sampai diterima',
 ]
 
 function Ticker() {
@@ -84,9 +84,9 @@ function Hero({ isAuthenticated, onBrowse }: { isAuthenticated: boolean; onBrows
 
           <dl className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
             {[
-              { value: '24 jam', label: 'proses pesanan' },
-              { value: '5 menit', label: 'batas bayar*' },
-              { value: '100%', label: 'harga transparan' },
+              { value: '4 langkah', label: 'dari pilih sampai bayar' },
+              { value: '30 menit', label: 'batas bayar pesanan' },
+              { value: '5 tahap', label: 'terlihat progresnya' },
             ].map((stat) => (
               <div key={stat.label}>
                 <dt className="font-display text-2xl font-extrabold tracking-tight">{stat.value}</dt>
@@ -177,6 +177,39 @@ function FlashSaleStrip({ sales }: { sales: FlashSale[] }) {
   )
 }
 
+function HowItWorks({ onBrowse }: { onBrowse: () => void }) {
+  const steps = [
+    { n: '1', title: 'Pilih produk & varian', text: 'Buka detail produk, pilih varian, atur jumlah, lalu masukkan keranjang.' },
+    { n: '2', title: 'Cek keranjang', text: 'Ubah jumlah, pakai kode voucher (opsional), lalu lanjut ke checkout.' },
+    { n: '3', title: 'Checkout & alamat', text: 'Pilih alamat pengiriman, cek total, lalu buat pesanan.' },
+    { n: '4', title: 'Bayar & lacak', text: 'Selesaikan pembayaran simulasi, lalu pantau status sampai pesanan diterima.' },
+  ]
+  return (
+    <section id="cara-belanja" className="scroll-mt-24 rounded-3xl border-[1.5px] border-ink bg-cream p-5 shadow-hard-sm sm:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">Cara belanja</p>
+          <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Empat langkah, beres.</h2>
+        </div>
+        <Button variant="outline" size="sm" onClick={onBrowse}>
+          Mulai dari langkah 1 <ArrowRight className="size-3.5" aria-hidden />
+        </Button>
+      </div>
+      <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map((step) => (
+          <li key={step.n} className="rounded-2xl border-[1.5px] border-ink/15 bg-paper p-4">
+            <span className="flex size-8 items-center justify-center rounded-xl border-[1.5px] border-ink bg-lime font-mono text-sm font-bold">
+              {step.n}
+            </span>
+            <p className="mt-2.5 font-display text-base leading-tight font-bold tracking-tight">{step.title}</p>
+            <p className="mt-1 text-[13px] leading-snug text-ink-soft">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
 function PromoVoucherCard() {
   return (
     <section className="grid gap-4 md:grid-cols-2">
@@ -190,7 +223,8 @@ function PromoVoucherCard() {
             Potongan langsung <br /> di pembayaran.
           </h2>
           <p className="mt-2 max-w-xs text-sm text-ink-soft">
-            Masukkan kode voucher di keranjang atau saat membuat pesanan. Lihat daftar lengkap di halaman Promo.
+            Voucher opsional: masukkan kodenya di keranjang (langkah 2) sebelum checkout. Lihat daftar lengkap di halaman
+            Promo.
           </p>
           <ButtonLink to="/promo" size="sm" variant="dark" className="mt-4">
             Lihat promo <ArrowRight className="size-3.5" aria-hidden />
@@ -386,7 +420,7 @@ function VoucherCard({ voucher }: { voucher: Voucher }) {
       type="button"
       onClick={() => {
         void navigator.clipboard?.writeText(voucher.code).catch(() => undefined)
-        toast({ title: `Kode ${voucher.code} disalin`, description: 'Tempel di keranjang atau saat membuat pesanan.', tone: 'success' })
+        toast({ title: `Kode ${voucher.code} disalin`, description: 'Tempel di keranjang (langkah 2) untuk memakainya.', tone: 'success' })
       }}
       className="group relative overflow-hidden rounded-2xl border-[1.5px] border-ink bg-paper p-4 text-left transition hover:-translate-y-0.5 hover:bg-butter-soft"
     >
@@ -453,7 +487,7 @@ export function HomePage() {
       {isAuthenticated && flashSalesQuery.data?.items?.length ? <FlashSaleStrip sales={flashSalesQuery.data.items} /> : null}
 
       <div className="container-page space-y-14 py-12">
-        <PromoVoucherCard />
+        <HowItWorks onBrowse={scrollToCatalog} />
 
         <section id="katalog" className="scroll-mt-24 space-y-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -503,6 +537,8 @@ export function HomePage() {
 
           <ProductGrid search={q} categoryId={categoryId} onReset={() => setFilter('', null)} />
         </section>
+
+        <PromoVoucherCard />
 
         {isAuthenticated ? <PromoVouchers /> : null}
 

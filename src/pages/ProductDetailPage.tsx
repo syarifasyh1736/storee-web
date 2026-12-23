@@ -365,8 +365,13 @@ export function ProductDetailPage() {
             {totalStock <= 0 ? <Badge tone="danger">Stok habis</Badge> : <Badge tone="neutral">Sisa {totalStock} unit</Badge>}
           </div>
 
+          <VariantPicker product={product} />
+
           {product.description ? (
-            <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink-soft">{product.description}</p>
+            <div className="rounded-2xl border-[1.5px] border-ink/15 bg-cream p-4">
+              <p className="eyebrow mb-1.5">Deskripsi produk</p>
+              <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink-soft">{product.description}</p>
+            </div>
           ) : (
             <p className="text-sm text-ink-soft italic">Belum ada deskripsi untuk produk ini.</p>
           )}
@@ -385,8 +390,6 @@ export function ProductDetailPage() {
               </span>
             ))}
           </div>
-
-          <VariantPicker product={product} />
 
           {isAuthenticated ? (
             <button

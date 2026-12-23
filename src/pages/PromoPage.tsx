@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Flame, Tag, TicketPercent, Zap } from 'lucide-react'
 import { api, errorMessage } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -9,8 +8,8 @@ import { Button, ButtonLink } from '../components/ui/Button'
 import { Badge, EmptyState, ErrorState, Spinner } from '../components/ui/States'
 import { Input } from '../components/ui/Field'
 import { CountdownPill } from './OrderPages'
-import { cn, formatCompactRupiah, formatDateTime, formatRupiah, variantPrice } from '../lib/utils'
-import type { CartPreview, Product, ProductVariant, Voucher } from '../types'
+import { cn, formatCompactRupiah, formatDateTime, formatRupiah } from '../lib/utils'
+import type { CartPreview, Voucher } from '../types'
 
 function VoucherCopyButton({ code }: { code: string }) {
   const { toast } = useToast()
@@ -230,45 +229,6 @@ export function PromoPage() {
   const { isAuthenticated } = useAuth()
   const vouchersQuery = useVouchers()
   const flashQuery = useFlashSales()
-  const [productId, setProductId] = useState('')
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null)
-  const [productError, setProductError] = useState('')
-  const queryClient = useQueryClient()
-  const { toast } = useToast()
-
-  const productQuery = useQuery({
-    queryKey: ['promo-product', productId],
-    queryFn: ({ signal }) => api.get<Product>(`/products/${productId}`, signal),
-    enabled: isAuthenticated && /^\d+$/.test(productId) && productId.length > 0,
-    retry: false,
-  })
-
-  const flashMutation = useMutation({
-    mutationFn: () => {
-      if (!selectedVariant) throw new Error('Pilih varian dulu')
-      const now = Date.now()
-      return api.post('/flash-sales', {
-        name: `Flash sale ${productQuery.data?.name ?? 'produk'} ${new Date(now).toLocaleDateString('id-ID')}`,
-        starts_at: new Date(now - 60_000).toISOString(),
-        ends_at: new Date(now + 60 * 60_000).toISOString(),
-        variants: [
-          {
-            variant_id: selectedVariant.id,
-            flash_price: Math.max(1, Math.floor(selectedVariant.price * 0.8)),
-            flash_stock: Math.min(selectedVariant.stock, 5),
-          },
-        ],
-      })
-    },
-    onSuccess: () => {
-      setSelectedVariant(null)
-      setProductId('')
-      void queryClient.invalidateQueries({ queryKey: ['flash-sales'] })
-      void queryClient.invalidateQueries({ queryKey: ['product-search'] })
-      toast({ title: 'Flash sale dibuat (1 jam ke depan)', description: 'Harga flash langsung tampil di halaman produk.', tone: 'success' })
-    },
-    onError: (err) => setProductError(errorMessage(err)),
-  })
 
   return (
     <div className="container-page space-y-12 py-8 lg:py-10">
@@ -276,7 +236,8 @@ export function PromoPage() {
         <p className="eyebrow">Promo & penawaran</p>
         <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Hemat lebih banyak</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          Kumpulan voucher aktif, flash sale yang sedang berjalan, dan alat bantu untuk mengecek kode sebelum checkout.
+          Voucher dan flash sale yang sedang berlaku. Salin kode voucher, lalu tempel di keranjang (langkah 2) sebelum checkout.
+          Ingin membuat promo? Buka <span className="font-semibold text-ink">Kelola toko → Flash sale</span>.
         </p>
       </header>
 
@@ -347,7 +308,7 @@ export function PromoPage() {
             <EmptyState
               icon={<Flame className="size-6" aria-hidden />}
               title="Belum ada flash sale"
-              description="Buat flash sale cepat lewat panel di samping, atau tunggu penjual membuatnya."
+              description="Flash sale yang dibuat penjual lewat Kelola toko akan muncul di sini."
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -366,75 +327,26 @@ export function PromoPage() {
         <div className="space-y-6">
           <VoucherChecker />
 
-          {isAuthenticated ? (
-            <div className="rounded-3xl border-[1.5px] border-ink bg-butter-soft p-5 shadow-hard-sm">
-              <h3 className="font-display text-lg font-extrabold tracking-tight">Buat flash sale cepat</h3>
-              <p className="mt-1 text-xs leading-snug text-ink-soft">
-                Pilih produk, pilih varian, lalu buat promo diskon 20% selama 1 jam. Cocok untuk mencoba alur flash sale.
-              </p>
-              <label htmlFor="promo-product-id" className="mt-3 mb-1.5 block text-[13px] font-semibold">
-                ID produk
-              </label>
-              <Input
-                id="promo-product-id"
-                value={productId}
-                onChange={(event) => {
-                  setProductId(event.target.value.replace(/\D/g, ''))
-                  setSelectedVariant(null)
-                  setProductError('')
-                }}
-                inputMode="numeric"
-                placeholder="mis. 1"
-              />
-
-              {productQuery.isFetching ? <p className="mt-2 text-xs text-ink-soft">Mencari produk…</p> : null}
-              {productQuery.isError ? <p className="mt-2 text-xs font-medium text-tangerine">Produk dengan ID itu tidak ditemukan.</p> : null}
-
-              {productQuery.data ? (
-                <div className="mt-3 space-y-1.5">
-                  <p className="text-sm font-semibold">{productQuery.data.name}</p>
-                  {(productQuery.data.variants ?? []).map((variant) => {
-                    const price = variantPrice(variant)
-                    return (
-                      <button
-                        key={variant.id}
-                        type="button"
-                        onClick={() => setSelectedVariant(variant)}
-                        className={cn(
-                          'flex w-full items-center justify-between gap-2 rounded-xl border-[1.5px] px-3 py-2 text-left text-sm transition',
-                          selectedVariant?.id === variant.id
-                            ? 'border-ink bg-cream shadow-hard-sm'
-                            : 'border-ink/20 bg-cream/60 hover:border-ink',
-                        )}
-                      >
-                        <span className="font-mono text-[11px]">{variant.sku}</span>
-                        <span className="font-semibold">{formatRupiah(price.current)}</span>
-                        <span className="font-mono text-[11px] text-ink-soft">stok {variant.stock}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : null}
-
-              {productError ? <p className="mt-2 text-xs font-medium text-tangerine">{productError}</p> : null}
-
-              <Button
-                className="mt-3 w-full"
-                variant="dark"
-                disabled={!selectedVariant || (selectedVariant?.stock ?? 0) <= 0}
-                loading={flashMutation.isPending}
-                onClick={() => flashMutation.mutate()}
-              >
-                <Zap className="size-4" aria-hidden /> Buat flash sale 20%
-              </Button>
-              {selectedVariant ? (
-                <p className="mt-2 text-xs text-ink-soft">
-                  Harga flash: <span className="font-semibold text-ink">{formatRupiah(Math.max(1, Math.floor(selectedVariant.price * 0.8)))}</span>{' '}
-                  (dari {formatRupiah(selectedVariant.price)})
-                </p>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="rounded-3xl border-[1.5px] border-dashed border-ink/25 bg-paper p-5">
+            <p className="eyebrow">Urutan pakai voucher</p>
+            <ol className="mt-3 space-y-2 text-sm text-ink-soft">
+              <li className="flex gap-2">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-lime font-mono text-[10px] font-bold text-ink">1</span>
+                <span>Pilih produk &amp; varian, lalu masuk keranjang.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-lime font-mono text-[10px] font-bold text-ink">2</span>
+                <span>
+                  Di keranjang, tempel kode voucher di kolom <span className="font-semibold text-ink">Kode voucher</span> lalu tekan
+                  Pakai.
+                </span>
+              </li>
+              <li className="flex gap-2">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-lime font-mono text-[10px] font-bold text-ink">3</span>
+                <span>Lanjut checkout — diskon otomatis terbawa ke total pembayaran.</span>
+              </li>
+            </ol>
+          </div>
         </div>
       </section>
     </div>

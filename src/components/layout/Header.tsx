@@ -28,11 +28,12 @@ const navItems = [
 ]
 
 const accountItems = [
+  { to: '/orders', label: 'Pesanan', icon: ReceiptText },
   { to: '/akun', label: 'Akun', icon: UserRound },
   { to: '/akun/alamat', label: 'Alamat', icon: ClipboardList },
   { to: '/wishlist', label: 'Wishlist', icon: Heart },
   { to: '/notifikasi', label: 'Notifikasi', icon: Bell },
-  { to: '/seller', label: 'Kelola toko', icon: LayoutDashboard },
+  { to: '/seller', label: 'Kelola toko', icon: LayoutDashboard, seller: true },
 ]
 
 export function Header() {
@@ -66,10 +67,13 @@ export function Header() {
         <div className="container-page flex h-9 items-center justify-between gap-4 overflow-hidden font-mono text-[11px] tracking-wide">
           <p className="flex items-center gap-2 whitespace-nowrap">
             <Sparkles className="size-3.5 text-lime" aria-hidden />
-            <span className="hidden sm:inline">Kurir instan untuk area kota ·</span> Gratis ongkir min. Rp150rb
+            <span>
+              Alur belanja: pilih produk <span className="text-cream/50">→</span> keranjang{' '}
+              <span className="text-cream/50">→</span> checkout <span className="text-cream/50">→</span> bayar
+            </span>
           </p>
           <p className="hidden items-center gap-1.5 whitespace-nowrap text-cream/70 md:flex">
-            Belanja aman · Pembayaran simulasi <span className="text-butter">mock_card</span>
+            Voucher opsional di keranjang · Pembayaran simulasi <span className="text-butter">mock_card</span>
           </p>
         </div>
       </div>
@@ -289,6 +293,11 @@ export function Header() {
                     >
                       <item.icon className="size-[18px]" aria-hidden />
                       {item.label}
+                      {item.seller ? (
+                        <span className="ml-auto rounded-full border-[1.5px] border-ink/20 px-2 py-0.5 font-mono text-[10px] uppercase">
+                          penjual
+                        </span>
+                      ) : null}
                     </NavLink>
                   ))}
                 </nav>

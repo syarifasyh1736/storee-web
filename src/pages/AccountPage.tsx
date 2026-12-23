@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   MailCheck,
+  ReceiptText,
   Save,
   ShieldAlert,
   UserRound,
@@ -23,11 +24,15 @@ import { formatDate, maskEmail } from '../lib/utils'
 import { UserAvatar } from '../components/ui/Avatar'
 import type { User } from '../types'
 
-const links = [
+const shoppingLinks = [
+  { to: '/orders', label: 'Pesanan saya', text: 'Lacak status, bayar, atau konfirmasi pesanan.', icon: ReceiptText },
   { to: '/akun/alamat', label: 'Alamat pengiriman', text: 'Kelola alamat rumah, kantor, dan lainnya.', icon: ClipboardList },
   { to: '/wishlist', label: 'Wishlist', text: 'Produk yang kamu simpan untuk nanti.', icon: Heart },
   { to: '/notifikasi', label: 'Notifikasi', text: 'Update status pesanan dan promo.', icon: Bell },
-  { to: '/seller', label: 'Kelola toko', text: 'Produk, kategori, voucher, flash sale, pengiriman.', icon: LayoutDashboard },
+]
+
+const sellerLinks = [
+  { to: '/seller', label: 'Kelola toko', text: 'Produk, kategori, flash sale, voucher, pengiriman.', icon: LayoutDashboard },
 ]
 
 export function AccountPage() {
@@ -171,14 +176,34 @@ function AccountContent({ user }: { user: User }) {
             ) : null}
           </div>
 
-          <nav className="grid gap-2" aria-label="Menu akun">
-            {links.map((item) => (
+          <nav className="grid gap-2" aria-label="Menu belanja">
+            <p className="eyebrow mt-1 px-1">Belanja</p>
+            {shoppingLinks.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 className="group flex items-start gap-3 rounded-2xl border-[1.5px] border-ink/15 bg-cream p-4 transition hover:border-ink hover:bg-butter-soft"
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-ink bg-paper">
+                  <item.icon className="size-4.5" aria-hidden />
+                </span>
+                <span>
+                  <span className="block font-semibold">{item.label}</span>
+                  <span className="block text-xs leading-snug text-ink-soft">{item.text}</span>
+                </span>
+              </Link>
+            ))}
+          </nav>
+
+          <nav className="grid gap-2" aria-label="Menu penjual">
+            <p className="eyebrow mt-1 px-1">Penjual</p>
+            {sellerLinks.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="group flex items-start gap-3 rounded-2xl border-[1.5px] border-dashed border-ink/30 bg-paper p-4 transition hover:border-ink hover:bg-butter-soft"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-ink bg-butter-soft">
                   <item.icon className="size-4.5" aria-hidden />
                 </span>
                 <span>

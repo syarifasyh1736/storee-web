@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowUpRight,
   Boxes,
+  Flame,
   FolderTree,
   ImagePlus,
   LayoutDashboard,
@@ -14,6 +15,7 @@ import {
   Tags,
   Trash2,
   Truck,
+  Zap,
 } from 'lucide-react'
 import { api, errorMessage } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -23,10 +25,11 @@ import { Button, ButtonLink } from '../components/ui/Button'
 import { Badge, EmptyState, ErrorState, Spinner } from '../components/ui/States'
 import { Field, Input, Select, Textarea } from '../components/ui/Field'
 import { Modal } from '../components/ui/Modal'
-import { cn, formatDateTime, formatRupiah, orderStatusMeta, resolveImageUrl, slugify, toDateTimeLocal } from '../lib/utils'
+import { cn, formatDateTime, formatRupiah, orderStatusMeta, resolveImageUrl, slugify, toDateTimeLocal, variantPrice } from '../lib/utils'
 import type {
   Category,
   CursorPage,
+  FlashSale,
   Order,
   Product,
   ProductInput,
@@ -36,11 +39,12 @@ import type {
   VoucherInput,
 } from '../types'
 
-type Tab = 'produk' | 'kategori' | 'voucher' | 'pengiriman'
+type Tab = 'produk' | 'kategori' | 'flashsale' | 'voucher' | 'pengiriman'
 
 const tabs: { key: Tab; label: string; icon: typeof Boxes }[] = [
   { key: 'produk', label: 'Produk & varian', icon: Boxes },
   { key: 'kategori', label: 'Kategori', icon: FolderTree },
+  { key: 'flashsale', label: 'Flash sale', icon: Flame },
   { key: 'voucher', label: 'Voucher', icon: Tags },
   { key: 'pengiriman', label: 'Pengiriman', icon: Truck },
 ]
@@ -1140,6 +1144,198 @@ function ShipmentsTab() {
   )
 }
 
+/* ------------------------------ Flash sale ----------------------------- */
+
+function FlashSalesTab() {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
+  const [productId, setProductId] = useState('')
+  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null)
+  const [productError, setProductError] = useState('')
+
+  const flashQuery = useQuery({
+    queryKey: ['flash-sales'],
+    queryFn: ({ signal }) => api.get<CursorPage<FlashSale>>('/flash-sales?limit=50', signal),
+  })
+
+  const productQuery = useQuery({
+    queryKey: ['seller-flash-product', productId],
+    queryFn: async ({ signal }) => {
+      const product = await api.get<Product>(`/products/${productId}`, signal)
+      const variants = await api
+        .get<{ items: ProductVariant[] }>(`/products/${productId}/variants`, signal)
+        .catch(() => null)
+      return variants?.items?.length ? { ...product, variants: variants.items } : product
+    },
+    enabled: /^\d+$/.test(productId) && productId.length > 0,
+    retry: false,
+  })
+
+  const createMutation = useMutation({
+    mutationFn: () => {
+      if (!selectedVariant) throw new Error('Pilih varian dulu')
+      const now = Date.now()
+      return api.post('/flash-sales', {
+        name: `Flash sale ${productQuery.data?.name ?? 'produk'} ${new Date(now).toLocaleDateString('id-ID')}`,
+        starts_at: new Date(now - 60_000).toISOString(),
+        ends_at: new Date(now + 60 * 60_000).toISOString(),
+        variants: [
+          {
+            variant_id: selectedVariant.id,
+            flash_price: Math.max(1, Math.floor(selectedVariant.price * 0.8)),
+            flash_stock: Math.min(selectedVariant.stock, 5),
+          },
+        ],
+      })
+    },
+    onSuccess: () => {
+      setSelectedVariant(null)
+      setProductId('')
+      void queryClient.invalidateQueries({ queryKey: ['flash-sales'] })
+      void queryClient.invalidateQueries({ queryKey: ['product-search'] })
+      void queryClient.invalidateQueries({ queryKey: ['seller-products'] })
+      toast({ title: 'Flash sale dibuat (1 jam ke depan)', description: 'Harga flash langsung tampil di etalase dan halaman produk.', tone: 'success' })
+    },
+    onError: (err) => setProductError(errorMessage(err)),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => api.delete<unknown>(`/flash-sales/${id}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['flash-sales'] })
+      void queryClient.invalidateQueries({ queryKey: ['product-search'] })
+      toast({ title: 'Flash sale dihapus', tone: 'success' })
+    },
+    onError: (err) => toast({ title: 'Gagal menghapus flash sale', description: errorMessage(err), tone: 'error' }),
+  })
+
+  const sales = flashQuery.data?.items ?? []
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="space-y-3">
+        <div>
+          <h3 className="font-display text-xl font-extrabold tracking-tight">Flash sale berjalan</h3>
+          <p className="text-sm text-ink-soft">Promo harga spesial dengan stok dan waktu terbatas.</p>
+        </div>
+        {flashQuery.isLoading ? (
+          <Spinner label="Memuat flash sale…" />
+        ) : flashQuery.isError ? (
+          <ErrorState description={errorMessage(flashQuery.error)} onRetry={() => void flashQuery.refetch()} />
+        ) : sales.length === 0 ? (
+          <EmptyState
+            icon={<Flame className="size-6" aria-hidden />}
+            title="Belum ada flash sale"
+            description="Buat flash sale cepat lewat formulir di samping — diskon 20% berlaku 1 jam ke depan."
+          />
+        ) : (
+          sales.map((sale) => (
+            <div key={sale.id} className="rounded-2xl border-[1.5px] border-ink bg-cream p-4 shadow-hard-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-display text-lg leading-tight font-bold tracking-tight">{sale.name}</p>
+                  <p className="mt-0.5 font-mono text-[11px] text-ink-soft">
+                    {formatDateTime(sale.starts_at)} → {formatDateTime(sale.ends_at)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteMutation.mutate(sale.id)}
+                  className="flex size-9 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-ink/15 bg-paper text-tangerine transition hover:border-ink hover:bg-tangerine-soft"
+                  aria-label={`Hapus ${sale.name}`}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </div>
+              {(sale.variants ?? []).length > 0 ? (
+                <ul className="mt-3 space-y-1.5 border-t-[1.5px] border-dashed border-ink/25 pt-3 text-sm">
+                  {(sale.variants ?? []).map((variant) => (
+                    <li key={variant.id} className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-ink-soft">Varian #{variant.variant_id}</span>
+                      <span className="font-semibold">{formatRupiah(variant.flash_price)}</span>
+                      <span className="font-mono text-[11px] text-ink-soft">
+                        sisa {Math.max(0, variant.flash_stock - variant.flash_used)}/{variant.flash_stock}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="h-fit space-y-4 rounded-3xl border-[1.5px] border-ink bg-butter-soft p-5 shadow-hard-sm">
+        <div>
+          <h3 className="font-display text-lg font-extrabold tracking-tight">Buat flash sale cepat</h3>
+          <p className="mt-1 text-xs leading-snug text-ink-soft">
+            Pilih produk, pilih varian, lalu buat promo diskon 20% selama 1 jam. Cocok untuk mencoba alur flash sale.
+          </p>
+        </div>
+        <Field label="ID produk" hint="lihat nomor produk di tab Produk & varian">
+          <Input
+            value={productId}
+            onChange={(event) => {
+              setProductId(event.target.value.replace(/\D/g, ''))
+              setSelectedVariant(null)
+              setProductError('')
+            }}
+            inputMode="numeric"
+            placeholder="mis. 1"
+          />
+        </Field>
+
+        {productQuery.isFetching ? <p className="text-xs text-ink-soft">Mencari produk…</p> : null}
+        {productQuery.isError ? <p className="text-xs font-medium text-tangerine">Produk dengan ID itu tidak ditemukan.</p> : null}
+
+        {productQuery.data ? (
+          <div className="space-y-1.5">
+            <p className="text-sm font-semibold">{productQuery.data.name}</p>
+            {(productQuery.data.variants ?? []).map((variant) => {
+              const price = variantPrice(variant)
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  onClick={() => setSelectedVariant(variant)}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-xl border-[1.5px] px-3 py-2 text-left text-sm transition',
+                    selectedVariant?.id === variant.id
+                      ? 'border-ink bg-cream shadow-hard-sm'
+                      : 'border-ink/20 bg-cream/60 hover:border-ink',
+                  )}
+                >
+                  <span className="font-mono text-[11px]">{variant.sku}</span>
+                  <span className="font-semibold">{formatRupiah(price.current)}</span>
+                  <span className="font-mono text-[11px] text-ink-soft">stok {variant.stock}</span>
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+
+        {productError ? <p className="text-xs font-medium text-tangerine">{productError}</p> : null}
+
+        <Button
+          className="w-full"
+          variant="dark"
+          disabled={!selectedVariant || (selectedVariant?.stock ?? 0) <= 0}
+          loading={createMutation.isPending}
+          onClick={() => createMutation.mutate()}
+        >
+          <Zap className="size-4" aria-hidden /> Buat flash sale 20%
+        </Button>
+        {selectedVariant ? (
+          <p className="text-xs text-ink-soft">
+            Harga flash: <span className="font-semibold text-ink">{formatRupiah(Math.max(1, Math.floor(selectedVariant.price * 0.8)))}</span>{' '}
+            (dari {formatRupiah(selectedVariant.price)})
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 /* -------------------------------- Page -------------------------------- */
 
 export function SellerPage() {
@@ -1186,6 +1382,7 @@ export function SellerPage() {
 
       {tab === 'produk' ? <ProductsTab categories={flatCategories} /> : null}
       {tab === 'kategori' ? <CategoriesTab tree={Array.isArray(categoriesQuery.data) ? categoriesQuery.data : []} /> : null}
+      {tab === 'flashsale' ? <FlashSalesTab /> : null}
       {tab === 'voucher' ? <VouchersTab /> : null}
       {tab === 'pengiriman' ? <ShipmentsTab /> : null}
     </div>

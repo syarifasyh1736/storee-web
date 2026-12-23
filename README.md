@@ -24,6 +24,18 @@ npm run seed:demo
 
 > Gambar produk contoh memakai URL Unsplash. Kalau ingin gambar tersimpan di MinIO backend, upload lewat panel **Kelola toko → ikon gambar** pada produk.
 
+## Alur belanja (berurutan)
+
+Setiap halaman belanja menampilkan indikator langkah yang sama (`ShoppingSteps`):
+
+1. **Pilih produk** — beranda → detail produk: pilih varian → atur jumlah → **+ Keranjang** atau **Beli sekarang** (langsung ke checkout).
+2. **Keranjang** — cek item, atur jumlah, pakai kode voucher (opsional) di sini saja, lalu **Lanjut ke Checkout**.
+3. **Checkout** — pilih/tambah alamat → cek ringkasan pesanan (voucher yang dipakai ikut tampil) → **Buat pesanan & lanjut bayar**.
+4. **Bayar** — di halaman pesanan: **Bayar sekarang** → pilih metode simulasi → konfirmasi pembayaran.
+5. **Selesai** — penjual membuat resi lewat **Kelola toko → Pengiriman**; pembeli menekan **Pesanan sudah diterima**, lalu bisa menulis ulasan.
+
+Halaman **Pesanan** punya filter status (Perlu dibayar / Diproses / Dikirim / Selesai / Dibatalkan), dan halaman detail pesanan selalu menampilkan kotak **"Langkah berikutnya"**. Alat penjual (termasuk pembuat flash sale cepat) dikumpulkan di **Kelola toko** (`/seller`), terpisah dari halaman pembeli.
+
 ## Fitur
 
 - **Etalase** — hero editorial, ticker promo, strip flash sale aktif, kategori (butuh login), katalog dengan pencarian, filter kategori, muat lebih banyak, wishlist cepat di kartu produk.

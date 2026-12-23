@@ -18,6 +18,7 @@ import { useToast } from '../context/ToastContext'
 import { Button, ButtonLink } from '../components/ui/Button'
 import { Badge, EmptyState, ErrorState, Spinner } from '../components/ui/States'
 import { Modal } from '../components/ui/Modal'
+import { ShoppingSteps } from '../components/ui/Steps'
 import { cn, countdown, formatDateTime, formatRupiah, orderStatusMeta } from '../lib/utils'
 import type { Order, Payment, Shipment } from '../types'
 
@@ -35,8 +36,18 @@ export function CountdownPill({ target }: { target: string }) {
   )
 }
 
+const orderFilters = [
+  { key: 'all', label: 'Semua', statuses: null },
+  { key: 'pending_payment', label: 'Perlu dibayar', statuses: ['pending_payment'] },
+  { key: 'paid', label: 'Diproses', statuses: ['paid'] },
+  { key: 'shipped', label: 'Dikirim', statuses: ['shipped'] },
+  { key: 'completed', label: 'Selesai', statuses: ['completed'] },
+  { key: 'cancelled', label: 'Dibatalkan', statuses: ['cancelled'] },
+] as const
+
 export function OrdersPage() {
   const { isAuthenticated } = useAuth()
+  const [filter, setFilter] = useState<(typeof orderFilters)[number]['key']>('all')
   const query = useQuery({
     queryKey: ['orders'],
     queryFn: ({ signal }) => api.get<{ items: Order[] }>('/orders?limit=50', signal),
@@ -61,12 +72,19 @@ export function OrdersPage() {
   }
 
   const orders = query.data?.items ?? []
+  const activeFilter = orderFilters.find((item) => item.key === filter) ?? orderFilters[0]
+  const filteredOrders = activeFilter.statuses
+    ? orders.filter((order) => (activeFilter.statuses as readonly string[]).includes(order.status))
+    : orders
+  const countFor = (statuses: readonly string[] | null) =>
+    statuses ? orders.filter((order) => statuses.includes(order.status)).length : orders.length
 
   return (
     <div className="container-page py-8 lg:py-10">
-      <div className="mb-8">
+      <div className="mb-6">
         <p className="eyebrow">Riwayat belanja</p>
         <h1 className="mt-1 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Pesanan saya</h1>
+        <p className="mt-1 text-sm text-ink-soft">Pilih pesanan untuk melihat langkah berikutnya (bayar, lacak, atau terima).</p>
       </div>
 
       {query.isLoading ? (
@@ -85,49 +103,102 @@ export function OrdersPage() {
           }
         />
       ) : (
-        <div className="grid gap-3.5">
-          {orders.map((order) => {
-            const meta = orderStatusMeta(order.status)
-            const count = (order.items ?? []).reduce((sum, item) => sum + item.quantity, 0)
-            const first = order.items?.[0]
-            return (
-              <Link
-                key={order.id}
-                to={`/pesanan/${order.id}`}
-                className="group rounded-2xl border-[1.5px] border-ink bg-cream p-4 shadow-hard-sm transition hover:-translate-y-0.5 hover:shadow-hard sm:p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-display text-lg font-extrabold tracking-tight">Pesanan #{order.id}</span>
-                    <Badge tone={meta.tone}>{meta.label}</Badge>
-                    {order.status === 'pending_payment' ? <CountdownPill target={order.expires_at} /> : null}
-                  </div>
-                  <span className="font-mono text-[11px] text-ink-soft">{formatDateTime(order.created_at)}</span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0 text-sm text-ink-soft">
-                    {first ? (
-                      <p className="truncate">
-                        <span className="font-semibold text-ink">{first.product_name}</span>
-                        {count > 1 ? ` dan ${count - first.quantity} item lain` : ''}
-                      </p>
-                    ) : (
-                      <p>Tanpa item</p>
+        <>
+          <div className="no-scrollbar mb-6 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter status pesanan">
+            {orderFilters.map((item) => {
+              const count = countFor(item.statuses)
+              const active = filter === item.key
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(item.key)}
+                  className={cn(
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-3.5 py-2 text-sm font-semibold transition',
+                    active ? 'border-ink bg-ink text-cream shadow-hard-sm' : 'border-ink/20 bg-cream hover:border-ink',
+                  )}
+                >
+                  {item.label}
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 font-mono text-[10px] font-bold',
+                      active ? 'bg-cream/15' : 'bg-ink/8 text-ink-soft',
                     )}
-                    <p className="mt-0.5 font-mono text-[11px]">
-                      {count} item · total {formatRupiah(order.total)}
-                      {order.discount_amount > 0 ? ` · hemat ${formatRupiah(order.discount_amount)}` : ''}
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-cobalt group-hover:underline">
-                    Lihat detail
+                  >
+                    {count}
                   </span>
-                </div>
-              </Link>
-            )
-          })}
-        </div>
+                </button>
+              )
+            })}
+          </div>
+
+          {filteredOrders.length === 0 ? (
+            <EmptyState
+              icon={<ReceiptText className="size-6" aria-hidden />}
+              title="Tidak ada pesanan di status ini"
+              description="Coba pilih filter lain atau lihat semua pesanan."
+              action={
+                <Button variant="outline" size="sm" onClick={() => setFilter('all')}>
+                  Lihat semua pesanan
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid gap-3.5">
+              {filteredOrders.map((order) => {
+                const meta = orderStatusMeta(order.status)
+                const count = (order.items ?? []).reduce((sum, item) => sum + item.quantity, 0)
+                const first = order.items?.[0]
+                return (
+                  <Link
+                    key={order.id}
+                    to={`/pesanan/${order.id}`}
+                    className="group rounded-2xl border-[1.5px] border-ink bg-cream p-4 shadow-hard-sm transition hover:-translate-y-0.5 hover:shadow-hard sm:p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-display text-lg font-extrabold tracking-tight">Pesanan #{order.id}</span>
+                        <Badge tone={meta.tone}>{meta.label}</Badge>
+                        {order.status === 'pending_payment' ? <CountdownPill target={order.expires_at} /> : null}
+                      </div>
+                      <span className="font-mono text-[11px] text-ink-soft">{formatDateTime(order.created_at)}</span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0 text-sm text-ink-soft">
+                        {first ? (
+                          <p className="truncate">
+                            <span className="font-semibold text-ink">{first.product_name}</span>
+                            {count > first.quantity ? ` dan ${count - first.quantity} item lain` : ''}
+                          </p>
+                        ) : (
+                          <p>Tanpa item</p>
+                        )}
+                        <p className="mt-0.5 font-mono text-[11px]">
+                          {count} item · total {formatRupiah(order.total)}
+                          {order.discount_amount > 0 ? ` · hemat ${formatRupiah(order.discount_amount)}` : ''}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-sm font-semibold text-cobalt group-hover:underline">
+                        {order.status === 'pending_payment'
+                          ? 'Lanjut bayar'
+                          : order.status === 'shipped'
+                            ? 'Lacak & terima'
+                            : order.status === 'paid'
+                              ? 'Lihat status'
+                              : order.status === 'completed'
+                                ? 'Lihat detail'
+                                : 'Lihat detail'}
+                      </span>
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+        </>
       )}
     </div>
   )
@@ -324,11 +395,13 @@ export function OrderDetailPage() {
   const order = orderQuery.data
   const meta = orderStatusMeta(order.status)
   const shipment = shipmentQuery.data
-  const steps = ['pending_payment', 'paid', 'shipped', 'completed']
-  const currentStep = order.status === 'cancelled' ? -1 : steps.indexOf(order.status)
+  const stepCurrent = order.status === 'pending_payment' || order.status === 'cancelled' ? 4 : 5
+  const allDone = order.status === 'completed'
 
   return (
-    <div className="container-page space-y-8 py-8 lg:py-10">
+    <div className="container-page space-y-6 py-8 lg:py-10">
+      <ShoppingSteps current={stepCurrent} allDone={allDone} />
+
       <Link to="/orders" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden /> Semua pesanan
       </Link>
@@ -345,6 +418,77 @@ export function OrderDetailPage() {
         </div>
       </header>
 
+      {/* Kotak "langkah berikutnya": satu aksi utama yang harus dilakukan pembeli saat ini. */}
+      {order.status === 'pending_payment' ? (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-[1.5px] border-ink bg-ink p-5 text-cream shadow-hard-sm sm:p-6">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-lime">Langkah berikutnya · 4 dari 5</p>
+            <p className="mt-1 font-display text-2xl font-extrabold tracking-tight">Bayar pesanan ini</p>
+            <p className="mt-1 max-w-xl text-sm text-cream/75">
+              Selesaikan pembayaran sebelum <span className="font-semibold text-cream">{formatDateTime(order.expires_at)}</span>. Lewat
+              dari itu pesanan dibatalkan otomatis dan stok dikembalikan.
+            </p>
+          </div>
+          <Button size="lg" variant="accent" onClick={() => setPayOpen(true)}>
+            <CreditCard className="size-4" aria-hidden /> Bayar sekarang
+          </Button>
+        </section>
+      ) : null}
+
+      {order.status === 'paid' ? (
+        <section className="flex items-start gap-3 rounded-3xl border-[1.5px] border-ink bg-butter-soft p-5 shadow-hard-sm sm:p-6">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-ink bg-cream">
+            <Zap className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">Langkah berikutnya · menunggu penjual</p>
+            <p className="mt-0.5 font-display text-xl font-extrabold tracking-tight">Pembayaran diterima</p>
+            <p className="mt-1 text-sm text-ink-soft">
+              Penjual akan menyiapkan dan mengirim paketmu. Begitu dikirim, nomor resi dan tombol konfirmasi penerimaan muncul di
+              halaman ini.
+            </p>
+          </div>
+        </section>
+      ) : null}
+
+      {order.status === 'shipped' ? (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-[1.5px] border-ink bg-lime p-5 shadow-hard-sm sm:p-6">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">Langkah berikutnya · 5 dari 5</p>
+            <p className="mt-0.5 font-display text-2xl font-extrabold tracking-tight">Paket sedang dikirim</p>
+            <p className="mt-1 max-w-xl text-sm text-ink-soft">
+              {shipment
+                ? `Kurir ${shipment.courier}${shipment.service ? ` (${shipment.service})` : ''} · resi ${shipment.tracking_number}. `
+                : ''}
+              Kalau paket sudah sampai, tekan tombol di samping supaya pesanan selesai dan kamu bisa menulis ulasan.
+            </p>
+          </div>
+          <Button size="lg" variant="dark" loading={completeMutation.isPending} onClick={() => completeMutation.mutate()}>
+            <PackageCheck className="size-4" aria-hidden /> Pesanan sudah diterima
+          </Button>
+        </section>
+      ) : null}
+
+      {order.status === 'completed' ? (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-[1.5px] border-ink bg-mint p-5 shadow-hard-sm sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-ink bg-cream">
+              <CheckCircle2 className="size-5" aria-hidden />
+            </span>
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-ink-soft">Selesai · semua langkah tuntas</p>
+              <p className="mt-0.5 font-display text-xl font-extrabold tracking-tight">Pesanan selesai</p>
+              <p className="mt-1 text-sm text-ink-soft">Terima kasih sudah belanja. Buka halaman produk untuk menulis ulasan.</p>
+            </div>
+          </div>
+          {(order.items ?? [])[0] ? (
+            <ButtonLink to={`/produk/${order.items![0].product_id}#ulasan`} variant="dark" size="sm">
+              Tulis ulasan
+            </ButtonLink>
+          ) : null}
+        </section>
+      ) : null}
+
       {order.status === 'cancelled' ? (
         <div className="flex items-start gap-3 rounded-2xl border-[1.5px] border-ink bg-tangerine-soft p-4">
           <XCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -355,32 +499,7 @@ export function OrderDetailPage() {
             </p>
           </div>
         </div>
-      ) : (
-        <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {[
-            { key: 'pending_payment', label: 'Dibuat', icon: ReceiptText },
-            { key: 'paid', label: 'Dibayar', icon: CreditCard },
-            { key: 'shipped', label: 'Dikirim', icon: Truck },
-            { key: 'completed', label: 'Selesai', icon: PackageCheck },
-          ].map((step, index) => {
-            const done = index <= currentStep
-            const active = index === currentStep
-            return (
-              <li
-                key={step.key}
-                className={cn(
-                  'flex items-center gap-2.5 rounded-2xl border-[1.5px] p-3.5 text-sm font-semibold',
-                  done ? 'border-ink bg-lime' : 'border-ink/15 bg-cream text-ink-soft',
-                  active && 'shadow-hard-sm',
-                )}
-              >
-                <step.icon className="size-4.5 shrink-0" aria-hidden />
-                {step.label}
-              </li>
-            )
-          })}
-        </ol>
-      )}
+      ) : null}
 
       <div className="grid gap-8 lg:grid-cols-[1.55fr_1fr]">
         <div className="space-y-6">
@@ -462,48 +581,14 @@ export function OrderDetailPage() {
           </dl>
 
           {order.status === 'pending_payment' ? (
-            <>
-              <p className="text-xs leading-snug text-ink-soft">
-                Selesaikan pembayaran sebelum <span className="font-semibold text-ink">{formatDateTime(order.expires_at)}</span>.
-                Lewat dari itu pesanan dibatalkan otomatis.
-              </p>
-              <Button size="lg" className="w-full" onClick={() => setPayOpen(true)}>
-                <CreditCard className="size-4" aria-hidden /> Bayar sekarang
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full"
-                loading={cancelMutation.isPending}
-                onClick={() => cancelMutation.mutate()}
-              >
-                Batalkan pesanan
-              </Button>
-            </>
-          ) : null}
-
-          {order.status === 'shipped' ? (
-            <>
-              <p className="text-xs leading-snug text-ink-soft">
-                Sudah menerima paketnya? Konfirmasi supaya pesanan selesai dan kamu bisa menulis ulasan.
-              </p>
-              <Button size="lg" variant="accent" className="w-full" loading={completeMutation.isPending} onClick={() => completeMutation.mutate()}>
-                <PackageCheck className="size-4" aria-hidden /> Pesanan sudah diterima
-              </Button>
-            </>
-          ) : null}
-
-          {order.status === 'paid' ? (
-            <p className="flex items-start gap-2 rounded-xl border-[1.5px] border-ink/15 bg-butter-soft p-3 text-xs leading-snug">
-              <Zap className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              Pembayaran diterima. Penjual akan segera menyiapkan dan mengirim paketmu.
-            </p>
-          ) : null}
-
-          {order.status === 'completed' ? (
-            <p className="flex items-start gap-2 rounded-xl border-[1.5px] border-ink/15 bg-mint p-3 text-xs leading-snug">
-              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              Pesanan selesai. Buka halaman produk untuk menulis ulasan.
-            </p>
+            <Button
+              variant="outline"
+              className="w-full"
+              loading={cancelMutation.isPending}
+              onClick={() => cancelMutation.mutate()}
+            >
+              Batalkan pesanan
+            </Button>
           ) : null}
         </aside>
       </div>
