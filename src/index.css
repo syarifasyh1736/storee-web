@@ -189,7 +189,11 @@
   .pointer-ticket::after {
     right: -10px;
   }
+}
 
+/* The reason input-base lives in the components layer is because its default px/py
+   shorthand must lose to utility overrides like pl-10 / pr-11 / pr-20 on the same element. */
+@layer components {
   .input-base {
     @apply w-full rounded-xl border-[1.5px] border-ink/15 bg-cream px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-mute/70 transition focus:border-ink focus:outline-none focus:ring-2 focus:ring-cobalt/25;
   }
